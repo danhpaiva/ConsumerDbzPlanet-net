@@ -1,0 +1,75 @@
+﻿@page "/"
+@using ConsumerDbzPlanet.Models
+@inject HttpClient Http
+
+<h1>Planetas de Dragon Ball</h1>
+
+<p>Digite o ID de um planeta e pressione Enter para buscar suas informações.</p>
+
+<div class="input-group mb-3">
+    <input type="number" class="form-control" placeholder="ID do planeta" @bind="planetId" @onkeydown="HandleKeyDown" />
+    <button class="btn btn-primary" @onclick="SearchPlanet">Buscar</button>
+</div>
+
+@if (planet != null)
+{
+    <h2>@planet.Name</h2>
+    <hr />
+    <img src="@planet.Image" alt="@planet.Name" style="max-width: 300px;" />
+    <p><strong>Status:</strong> @(planet.IsDestroyed ? "Destruído" : "Existente")</p>
+    <p><strong>Descrição:</strong> @planet.Description</p>
+}
+else if (searchError)
+{
+    <div class="alert alert-danger" role="alert">
+        Planeta não encontrado ou ID inválido.
+    </div>
+}
+else if (isLoading)
+{
+    <p>Carregando...</p>
+}
+
+@code {
+    private int planetId;
+    private Planet? planet;
+    private bool isLoading;
+    private bool searchError;
+
+    private async Task SearchPlanet()
+    {
+        if (planetId <= 0)
+        {
+            searchError = true;
+            planet = null;
+            return;
+        }
+
+        isLoading = true;
+        searchError = false;
+        planet = null;
+
+        try
+        {
+            var url = $"https://dragonball-api.com/api/planets/{planetId}";
+            planet = await Http.GetFromJsonAsync<Planet>(url);
+        }
+        catch (HttpRequestException ex)
+        {
+            Console.WriteLine($"Erro ao buscar planeta:\n {ex.Message}");
+            searchError = true;
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task HandleKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await SearchPlanet();
+        }
+    }
+}
